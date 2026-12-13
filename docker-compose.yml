@@ -9,7 +9,7 @@ services:
       API_HOST: 0.0.0.0
     ports:
       # 127.0.0.1 = only this computer can open it: http://localhost:3003
-      - "${HOST_PORT:-3002}:3002"
+      - "${HOST_PORT:-3003}:3003"
     volumes:
       # Your database and its backups live in bot/data on your computer
       - ./bot/data:/app/data
