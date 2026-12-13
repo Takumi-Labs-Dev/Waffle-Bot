@@ -1,0 +1,13 @@
+.git
+.gitignore
+.vscode
+.env
+.env.*
+!.env.example
+node_modules
+**/node_modules
+**/dist
+bot/data
+*.zip
+*.log
+README.md
