@@ -63,8 +63,10 @@ const trustProxy = Number.isInteger(Number(process.env.TRUST_PROXY)) && process.
   ? Number(process.env.TRUST_PROXY)
   : (isHttps ? 1 : 0)
 
-if (!isHttps && !/^http:\/\/(localhost|127\.0\.0\.1)(:|\/|$)/.test(redirectUri)) {
-  console.warn('[waffle] REDIRECT_URI is plain http on a public address. Use https for anything other than your own computer.')
+// localhost and home/office network addresses (10.x, 172.16-31.x, 192.168.x) are fine over plain http.
+const privateHost = /^http:\/\/(localhost|127\.0\.0\.1|10\.\d{1,3}\.\d{1,3}\.\d{1,3}|192\.168\.\d{1,3}\.\d{1,3}|172\.(1[6-9]|2\d|3[01])\.\d{1,3}\.\d{1,3})(:|\/|$)/
+if (!isHttps && !privateHost.test(redirectUri)) {
+  console.warn('[waffle] REDIRECT_URI is plain http on a public address. Use https for anything other than your own computer or home network.')
 }
 
 export const config = {

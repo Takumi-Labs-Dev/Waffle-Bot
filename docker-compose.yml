@@ -7,9 +7,14 @@ services:
     env_file: .env
     environment:
       API_HOST: 0.0.0.0
+      # Fixed inside the container. To change the port you type in the browser, set HOST_PORT in .env.
+      API_PORT: 3003
     ports:
-      # 127.0.0.1 = only this computer can open it: http://localhost:3003
-      - "${HOST_PORT:-3003}:3003"
+      # HOST_BIND=127.0.0.1 (default): only this computer can open it.
+      # HOST_BIND=0.0.0.0: other devices on your Wi-Fi/network can open it too. When you turn this on,
+      # REDIRECT_URI and ALLOWED_ORIGINS in .env must use this computer's address instead of localhost
+      # (start-waffle.bat does all of this for you).
+      - "${HOST_BIND:-127.0.0.1}:${HOST_PORT:-3003}:3003"
     volumes:
       # Your database and its backups live in bot/data on your computer
       - ./bot/data:/app/data

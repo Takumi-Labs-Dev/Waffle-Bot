@@ -461,6 +461,8 @@ app.use((err, req, res, next) => {
 export function startAPI() {
   const server = app.listen(config.port, config.host, () => {
     console.log(`[waffle] API listening on http://${config.host}:${config.port}`)
+    console.log(`[waffle] Sign-in redirect (must be added under OAuth2 > Redirects in the Developer Portal): ${config.redirectUri}`)
+    console.log(`[waffle] Open the dashboard at: ${config.allowedOrigins.join(' or ')}`)
   })
   server.on('error', (err) => {
     if (err.code === 'EADDRINUSE') {

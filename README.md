@@ -101,7 +101,7 @@ Fonts: [Pixelify Sans](https://fonts.google.com/specimen/Pixelify+Sans) (heading
 
 ## ✦ Setup
 
-Waffle **runs only in Docker** and is opened on your own computer at **http://localhost:3003**. Running it directly with Node is not supported (the bot refuses to start outside a container).
+Waffle **runs only in Docker**. By default it is opened on your own computer at **http://localhost:3003**, and you can optionally [share it on your Wi-Fi/network](#share-on-your-network-optional) so other computers can open it too. Running it directly with Node is not supported (the bot refuses to start outside a container).
 
 ### Prerequisites
 
@@ -132,6 +132,8 @@ Then go to OAuth2 → Redirects, add this address exactly and save:
 http://localhost:3003/auth/callback
 ```
 
+If you will share Waffle on your network, add `http://<your PC's IP>:3003/auth/callback` as well (for example `http://192.168.1.24:3003/auth/callback`). `start-waffle.bat` prints the exact address to add.
+
 Keep the token and client secret private.
 
 ### 3. Start Waffle
@@ -140,9 +142,9 @@ Keep the token and client secret private.
 
 1. Start Docker Desktop.
 2. Double-click `start-waffle.bat`.
-3. On the first run, paste the Application ID, bot token and client secret when asked.
+3. Paste the Application ID, bot token and client secret when asked (they are shown as you paste, so you can see them), then choose the port and whether to share Waffle on your network.
 
-The script creates your `.env` file (with a random `SESSION_SECRET`) and runs `docker compose up --build -d`. Later runs keep your `.env`, rebuild and start Waffle. `start-waffle.bat` only launches `start-waffle.ps1`, so keep both files together.
+The script creates your `.env` file (with a random `SESSION_SECRET`), prints the exact Redirect to add in the Developer Portal, and runs `docker compose up --build -d`. Run it again any time to change settings; press Enter to keep a value. `start-waffle.bat` only launches `start-waffle.ps1`, so keep both files together.
 
 **macOS / Linux / by hand:**
 
@@ -170,7 +172,27 @@ Go to **http://localhost:3003** and click **Sign in with Discord**. Then use **A
 
 The invite only asks for the permissions Waffle needs: View Channel, Send Messages and Embed Links.
 
-> Waffle is published to `127.0.0.1` only, so it can be opened from this computer and not from other devices on your network.
+By default Waffle is published to `127.0.0.1` only, so it can be opened from this computer and not from other devices on your network.
+
+### Share on your network (optional)
+
+To open the dashboard from another computer on the same Wi-Fi:
+
+1. Find this PC's address with `ipconfig` (the **IPv4 Address** of your Wi-Fi adapter, for example `192.168.1.24`).
+2. In `.env`, set (using your address):
+
+   ```
+   HOST_BIND=0.0.0.0
+   REDIRECT_URI=http://192.168.1.24:3003/auth/callback
+   ALLOWED_ORIGINS=http://192.168.1.24:3003
+   ```
+
+3. In the Developer Portal, add `http://192.168.1.24:3003/auth/callback` under OAuth2 → Redirects.
+4. Allow the port through Windows Firewall (PowerShell as administrator): `New-NetFirewallRule -DisplayName "Waffle 3003" -Direction Inbound -Protocol TCP -LocalPort 3003 -Action Allow -RemoteAddress LocalSubnet`
+5. Run `docker compose up -d --force-recreate`.
+6. On **every** device, including this PC, open **http://192.168.1.24:3003**. Do not use `localhost` once sharing is on: the sign-in cookie belongs to the address you opened, and Discord sends you back to the address in `REDIRECT_URI`.
+
+`start-waffle.bat` does steps 2 to 5 for you. The dashboard uses plain HTTP, so only do this on a network you trust. If your router gives this PC a new address later, run `start-waffle.bat` again and update the Redirect in the Developer Portal (or reserve the address in your router).
 
 ### Everyday commands
 
@@ -187,8 +209,10 @@ docker compose up --build -d      # start again / apply updates after git pull
 
 - **Page does not open:** run `docker compose logs` to see why. A message about `.env` means a value is missing or still a placeholder.
 - **Wrong value entered:** edit `.env`, then run `docker compose up -d --force-recreate`.
-- **Sign-in fails with a redirect error:** the Redirect in the Developer Portal must be exactly `http://localhost:3003/auth/callback`.
-- **Port 3003 is already in use:** set `API_PORT` in `.env` (for example `3010`), change `REDIRECT_URI` and `ALLOWED_ORIGINS` to the same port, add the new redirect in the Developer Portal, then restart.
+- **Sign-in fails with a redirect error:** the Redirect in the Developer Portal must be exactly the `REDIRECT_URI` in your `.env` (the bot prints it in `docker compose logs`).
+- **Other devices cannot open it:** check `docker compose ps` shows `0.0.0.0:3003` (not `127.0.0.1`), that Windows Firewall allows the port, that your network profile is Private, and that both devices are on the same Wi-Fi (guest networks often block device-to-device traffic).
+- **It opens, but signing in fails or never finishes:** you probably opened it at a different address than `REDIRECT_URI`. Open exactly that address (without `/auth/callback`).
+- **Port 3003 is already in use:** set `HOST_PORT` in `.env` (for example `3010`), change `REDIRECT_URI` and `ALLOWED_ORIGINS` to the same port, add the new redirect in the Developer Portal, then run `docker compose up -d --force-recreate`.
 - **Sign-ins:** they are stored (encrypted) in `bot/data/waffle.db`, so you stay signed in across restarts. Changing `SESSION_SECRET` signs everyone out.
 
 ---
@@ -212,7 +236,7 @@ docker compose up --build -d      # start again / apply updates after git pull
 │   └── src/              # components, pages, store, api client
 │
 ├── Dockerfile            # One image: bot + dashboard
-├── docker-compose.yml    # Publishes Waffle on localhost:3003 only
+├── docker-compose.yml    # Publishes Waffle (localhost only unless HOST_BIND=0.0.0.0)
 ├── start-waffle.bat      # Windows one-click setup and start
 ├── start-waffle.ps1      # Script the .bat runs
 └── .env
